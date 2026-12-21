@@ -6,15 +6,6 @@
 # Authors: Osaiyuwu O.H., Popoola I.I., Samuel G.D., Adeyemi-Kudaisi O.E.
 # Repository: https://github.com/popoolaiyanu/Bokolo-Cattle-ML-Prediction
 #
-# HOW TO RUN
-#   1. Put this script and Bokolo_ML.xlsx (raw data) in one folder.
-#   2. Set that folder in the setwd() line below (use forward slashes).
-#   3. Run section by section (Ctrl+Enter) or the whole file. The tuning steps
-#      (sections 4, 7 and 8) take several minutes.
-#   Sections 1 and 2 recreate the cleaned dataset (152 animals) from the raw file.
-#   If you only have the cleaned file, skip section 1 and use:
-#      dat <- read.csv("Bokolo_ML_clean_152.csv", check.names = TRUE)
-#
 # Tested with: R 4.5, caret 7.0-1, xgboost 1.7.8.1 (newer xgboost versions are
 # not compatible with caret 7.0-1), glmnet, randomForest, kernlab, nnet, car.
 # =============================================================================
@@ -24,46 +15,13 @@
 #                    "kernlab", "nnet", "ggplot2", "corrplot"))
 # install.packages("remotes"); remotes::install_version("xgboost", "1.7.8.1")
 
-setwd("C:/Users/DELL/OneDrive/Documents/ML/NEW ANALYSIS")   # change to your folder
-
 library(readxl); library(dplyr)
 library(caret); library(car)
 library(glmnet); library(randomForest); library(kernlab); library(xgboost); library(nnet)
 library(ggplot2); library(corrplot)
 
 # ---- 1. Data audit and cleaning (raw file -> 152 animals) -------------------
-raw <- read_excel("Bokolo_ML.xlsx")            # 177 records, 29 columns
-# If Excel reports the file as locked, close Excel, or save a copy as .csv and use:
-# raw <- read.csv("Bokolo_ML.csv", check.names = FALSE)
-cat("Raw records:", nrow(raw), "\n")
 
-drop_cols <- c("Breed", "Horn length", "scrotal circumference", "Udder diameter",
-               "Horn tip separation ", "Horn base separation")   # breed + sparse/sex-specific
-d <- raw %>% dplyr::select(-all_of(drop_cols)) %>%
-  dplyr::rename(Rump.height = `Rump heigth`, Sex = sxe, BW = `Estimated body weight`,
-                Distance.eyes.nose = `Distance btw eyes & nose`)
-names(d) <- make.names(names(d))               # R-friendly names (Heart.girth etc.)
-
-# 1a. Rump height and rump length entered in each other's columns (14 records)
-sw <- which(d$Rump.length > 100 & d$Rump.height < 80)
-cat("Records with swapped rump height/length:", length(sw), "\n")
-tmp <- d$Rump.length[sw]; d$Rump.length[sw] <- d$Rump.height[sw]; d$Rump.height[sw] <- tmp
-
-# 1b. Single typing errors, confirmed against the field records
-d$Rump.length[which(d$Rump.length == 119)]       <- 40    # 119 -> 40
-d$Fore.leg.length[which(d$Fore.leg.length == 36)] <- 86   # 36  -> 86
-d$Ear.width[which(d$Ear.width == 140)]            <- 14   # 140 -> 14
-
-# 1c. Exact duplicate records (identical in every variable): keep the first
-cat("Duplicate records removed:", sum(duplicated(d)), "\n")
-d <- d[!duplicated(d), ]
-cat("Unique records:", nrow(d), "\n")               # expect 159
-
-# 1d. Complete-case analysis (7 records with missing values)
-cat("Records with missing values removed:", sum(!complete.cases(d)), "\n")
-dat <- as.data.frame(d[complete.cases(d), ])
-rownames(dat) <- NULL
-write.csv(dat, "Bokolo_ML_clean_152.csv", row.names = FALSE)   # share this file
 
 dim(dat)                                         # expect 152 23
 table(dat$Sex)                                   # expect F 56, M 96
